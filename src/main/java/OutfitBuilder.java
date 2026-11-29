@@ -1,20 +1,28 @@
+import java.io.FileReader;
 import java.io.IOException;
 import java.net.*;
 import java.net.http.*;
 import java.net.http.HttpResponse.BodyHandlers;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonParser;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonArray;
-import com.google.gson.Gson;
+import java.io.Reader;
 
 public class OutfitBuilder {
 
     public static void main(String[] args) {
         double[] tempData = getAvgTemp();
         ArrayList<String> outfits = getOutfits(tempData[0]);
-        IO.println("worked");
+        IO.println("Outfit Options for " + outfits.get(0) + " weather:");
+        for (int i = 1; i < outfits.size(); i++) {
+            IO.println(outfits.get(i));
+        }
+        if (tempData[1] > 0.0) {
+            IO.println("Since it is also raining, add a raincoat to your outfit.");
+        }
     }
 
     public static double[] getAvgTemp() {
@@ -22,7 +30,7 @@ public class OutfitBuilder {
         double[] tempData = new double[2];
         //format: call api, get temperature by hour
         HttpClient client = HttpClient.newHttpClient();
-        HttpRequest request = HttpRequest.newBuilder(URI.create("https://api.open-meteo.com/v1/forecast?latitude=40.425869&longitude=-86.908066&hourly=temperature_2m&models=ncep_gfs_seamless&timezone=auto&forecast_days=1")).GET().build();
+        HttpRequest request = HttpRequest.newBuilder(URI.create("https://api.open-meteo.com/v1/forecast?latitude=40.425869&longitude=-86.908066&hourly=temperature_2m,precipitation&models=ncep_gfs_seamless&timezone=auto&forecast_days=1")).GET().build();
         try {
             HttpResponse<String> response = client.send(request, BodyHandlers.ofString());
             //find temperature for current day from 6 am local time to 8 pm (20 pm) local time, store in array
@@ -31,8 +39,8 @@ public class OutfitBuilder {
             JsonObject hourlyObj = object.getAsJsonObject("hourly");
             JsonArray tempArray = hourlyObj.getAsJsonArray("temperature_2m");
             double[] dayTemps = new double[15];
-            for (int i = 6; i <= 20; i++) {
-                dayTemps[i] = tempArray.get(i).getAsDouble();
+            for (int i = 0; i < 15; i++) {
+                dayTemps[i] = tempArray.get(i+6).getAsDouble();
             }
             //get average temperature of the day
             for (int j = 0; j < dayTemps.length; j++) {
@@ -57,7 +65,6 @@ public class OutfitBuilder {
 
     public static ArrayList<String> getOutfits(double avgTemp) {
         //see which temperature category avgTemp falls into
-        //
         ArrayList<String> outfits = new ArrayList<>();
         String tempCategory = "";
         if (avgTemp <= 0.0) {
@@ -70,6 +77,32 @@ public class OutfitBuilder {
             tempCategory = "pleasant";
         } else {
             tempCategory = "warm";
+        }
+        outfits.add(0, tempCategory);
+        // add in 3 random options per array in each JSON object corresponding to temperature category
+        try (Reader reader = new FileReader("docs/VihithaClothes.json", StandardCharsets.UTF_8)) {
+            JsonElement element = JsonParser.parseReader(reader);
+            JsonObject object = element.getAsJsonObject();
+            JsonObject tempObj = object.getAsJsonObject(tempCategory);
+            Object[] clothingCats = tempObj.keySet().toArray();
+            for (int i = 0; i < clothingCats.length; i++) {
+                outfits.add(clothingCats[i].toString() + ":");
+                JsonArray arr = tempObj.getAsJsonArray(clothingCats[i].toString());
+                int randIndex1 = (int) (Math.random() * arr.size());
+                int randIndex2 = (int) (Math.random() * arr.size());
+                while (randIndex2 == randIndex1) {
+                    randIndex2 = (int) (Math.random() * arr.size());
+                }
+                /*int randIndex3 = (int) (Math.random() * arr.size());
+                while (randIndex3 == randIndex2 || randIndex3 == randIndex1) {
+                    randIndex3 = (int) (Math.random() * arr.size());
+                }*/
+                outfits.add(arr.get(randIndex1).getAsString());
+                outfits.add(arr.get(randIndex2).getAsString());
+                //outfits.add(arr.get(randIndex3).getAsString());
+            }
+        } catch (IOException e) {
+            e.printStackTrace();
         }
         return outfits;
     }
