@@ -100,13 +100,13 @@ public class OutfitBuilder {
                 while (randIndex2 == randIndex1) {
                     randIndex2 = (int) (Math.random() * arr.size());
                 }
-                /*int randIndex3 = (int) (Math.random() * arr.size());
+                int randIndex3 = (int) (Math.random() * arr.size());
                 while (randIndex3 == randIndex2 || randIndex3 == randIndex1) {
                     randIndex3 = (int) (Math.random() * arr.size());
-                }*/
+                }
                 outfits.add(arr.get(randIndex1).getAsString());
                 outfits.add(arr.get(randIndex2).getAsString());
-                //outfits.add(arr.get(randIndex3).getAsString());
+                outfits.add(arr.get(randIndex3).getAsString());
             }
         } catch (IOException e) {
             e.printStackTrace();
