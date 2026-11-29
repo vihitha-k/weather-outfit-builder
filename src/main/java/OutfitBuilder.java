@@ -16,12 +16,19 @@ public class OutfitBuilder {
     public static void main(String[] args) {
         double[] tempData = getAvgTemp();
         ArrayList<String> outfits = getOutfits(tempData[0]);
+        boolean hasHoodie = false;
         IO.println("Outfit Options for " + outfits.get(0) + " weather:");
         for (int i = 1; i < outfits.size(); i++) {
             IO.println(outfits.get(i));
+            if (outfits.get(i).equals("hoodies:")) {
+                hasHoodie = true;
+            }
         }
         if (tempData[1] > 0.0) {
             IO.println("Since it is also raining, add a raincoat to your outfit.");
+        }
+        if (hasHoodie) {
+            IO.println("Hairstyle Recommendation: High Ponytail");
         }
     }
 
