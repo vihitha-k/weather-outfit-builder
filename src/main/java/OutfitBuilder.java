@@ -12,13 +12,14 @@ import com.google.gson.Gson;
 public class OutfitBuilder {
 
     public static void main(String[] args) {
-        double temp = getAvgTemp();
-        ArrayList<String> outfits = getOutfits(temp);
+        double[] tempData = getAvgTemp();
+        ArrayList<String> outfits = getOutfits(tempData[0]);
         IO.println("worked");
     }
 
-    public static double getAvgTemp() {
+    public static double[] getAvgTemp() {
         double avgTemp = 0.0;
+        double[] tempData = new double[2];
         //format: call api, get temperature by hour
         HttpClient client = HttpClient.newHttpClient();
         HttpRequest request = HttpRequest.newBuilder(URI.create("https://api.open-meteo.com/v1/forecast?latitude=40.425869&longitude=-86.908066&hourly=temperature_2m&models=ncep_gfs_seamless&timezone=auto&forecast_days=1")).GET().build();
@@ -34,13 +35,24 @@ public class OutfitBuilder {
                 dayTemps[i] = tempArray.get(i).getAsDouble();
             }
             //get average temperature of the day
+            for (int j = 0; j < dayTemps.length; j++) {
+                avgTemp += dayTemps[j];
+            }
+            avgTemp = avgTemp / dayTemps.length;
+            tempData[0] = avgTemp;
             //also check whether precipitation exists (if any value in the precipitation array is not 0, then yes)
+            JsonArray precip = hourlyObj.getAsJsonArray("precipitation");
+            for (int i = 0; i < 24; i++) {
+                if (precip.get(i).getAsInt() != 0) {
+                    tempData[1] = 1.0;
+                } 
+            }
         } catch (InterruptedException e) {
             e.printStackTrace();
         } catch (IOException e) {
             e.printStackTrace();
         }
-        return avgTemp;
+        return tempData;
     }
 
     public static ArrayList<String> getOutfits(double avgTemp) {
