@@ -3,6 +3,10 @@ import java.net.*;
 import java.net.http.*;
 import java.net.http.HttpResponse.BodyHandlers;
 import java.util.ArrayList;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonParser;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonArray;
 import com.google.gson.Gson;
 
 public class OutfitBuilder {
@@ -10,23 +14,32 @@ public class OutfitBuilder {
     public static void main(String[] args) {
         double temp = getAvgTemp();
         ArrayList<String> outfits = getOutfits(temp);
+        IO.println("worked");
     }
 
     public static double getAvgTemp() {
+        double avgTemp = 0.0;
         //format: call api, get temperature by hour
         HttpClient client = HttpClient.newHttpClient();
-        HttpRequest request = HttpRequest.newBuilder(URI.create("https://api.open-meteo.com/v1/forecast?latitude=52.52&longitude=13.41&current=temperature_2m,wind_speed_10m&hourly=temperature_2m,relative_humidity_2m,wind_speed_10m")).GET().build();
+        HttpRequest request = HttpRequest.newBuilder(URI.create("https://api.open-meteo.com/v1/forecast?latitude=40.425869&longitude=-86.908066&hourly=temperature_2m&models=ncep_gfs_seamless&timezone=auto&forecast_days=1")).GET().build();
         try {
             HttpResponse<String> response = client.send(request, BodyHandlers.ofString());
             //find temperature for current day from 6 am local time to 8 pm (20 pm) local time, store in array
-
+            JsonElement element = JsonParser.parseString(response.body());
+            JsonObject object = element.getAsJsonObject();
+            JsonObject hourlyObj = object.getAsJsonObject("hourly");
+            JsonArray tempArray = hourlyObj.getAsJsonArray("temperature_2m");
+            double[] dayTemps = new double[15];
+            for (int i = 6; i <= 20; i++) {
+                dayTemps[i] = tempArray.get(i).getAsDouble();
+            }
+            //get average temperature of the day
+            //also check whether precipitation exists (if any value in the precipitation array is not 0, then yes)
         } catch (InterruptedException e) {
             e.printStackTrace();
         } catch (IOException e) {
             e.printStackTrace();
         }
-        //get average temperature of the day
-        double avgTemp = 0.0;
         return avgTemp;
     }
 
